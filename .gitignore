@@ -1,0 +1,11 @@
+node_modules/
+dist/
+data/
+*.sqlite*
+.env*
+!.env.example
+*.log
+check.cjs
+desktop.jpg
+mobile.png
+p[0-9].jpg

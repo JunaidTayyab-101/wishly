@@ -1,0 +1,181 @@
+import React,{useState,useEffect,useRef} from 'react'
+import {createRoot} from 'react-dom/client'
+import {LayoutGrid,Cake,MoonStar,Landmark,Flower2,Heart,Blend,Search,Plus,X,Download,Bookmark,Trash2} from 'lucide-react'
+import '@fontsource-variable/dm-sans/index.css'
+import '@fontsource-variable/fraunces/index.css'
+import '@fontsource/pacifico/latin-400.css'
+import '@fontsource/great-vibes/latin-400.css'
+import '@fontsource/baloo-2/latin-800.css'
+import './style.css'
+const pictures=import.meta.glob('./art/*.webp',{eager:true,import:'default'})
+const categories={'All cards':LayoutGrid,Birthday:Cake,Eid:MoonStar,Ramadan:Landmark,'Thank you':Flower2,Love:Heart,Wedding:Blend}
+const fonts=['Great Vibes','Fraunces Variable','Pacifico','Baloo 2','DM Sans Variable']
+const designs=[
+ ['Birthday','Happy\nBirthday','#a1123d',2,'Cherry blossom cake'],
+ ['Eid','Eid\nMubarak','#ffe29b',1,'Golden crescent'],
+ ['Ramadan','Ramadan\nKareem','#522453',0,'Lavender lanterns'],
+ ['Thank you','Thank\nYou','#70371d',0,'Wildflowers'],
+ ['Birthday','Happy\nBirthday','#183f73',3,'Balloon party'],
+ ['Wedding','Just\nMarried','#891637',0,'Rose garden'],
+ ['Love','With love','#981330',1,'Ribbon hearts'],
+ ['Ramadan','Ramadan\nMubarak','#164f46',1,'Mint lanterns'],
+ ['Eid','Eid\nMubarak','#ffe198',0,'Moonlit sky'],
+ ['Birthday','Happy\nBirthday!','#902622',3,'Party cat'],
+ ['Wedding','Wedding\nWishes','#443b26',0,'Olive branches'],
+ ['Thank you','Thank you!','#fff4b9',2,'Bright bouquet']
+].map(([category,title,color,font,name],id)=>({category,title,color,font,name,id,message:'',size:100}))
+const library=new Map()
+function loadArt(id){
+ if(!library.has(id)){
+  const img=new Image()
+  img.src=pictures['./art/'+id+'.webp']
+  library.set(id,img.decode().then(()=>img))
+ }
+ return library.get(id)
+}
+function paint(canvas,card,img){
+ const ctx=canvas.getContext('2d')
+ ctx.save()
+ ctx.scale(canvas.width/1000,canvas.width/1000)
+ if(img)ctx.drawImage(img,0,0,1000,1250)
+ else {ctx.fillStyle=card.paper;ctx.fillRect(0,0,1000,1250)}
+ ctx.fillStyle=card.color
+ ctx.textAlign='center'
+ ctx.textBaseline='middle'
+ function lines(value,y,width,height,initial,font,weight){
+  if(!value.trim())return
+  let rows,size=initial
+  do{
+   ctx.font=weight+' '+size+'px "'+font+'"'
+   rows=[]
+   for(const para of value.split('\n')){
+    let line=''
+    for(const word of para.split(' ')){
+     if(line && ctx.measureText(line+' '+word).width>width){rows.push(line);line=''}
+     line+=(line?' ':'')+word
+    }
+    rows.push(line)
+   }
+   if(rows.length*size*1.13<=height && rows.every(l=>ctx.measureText(l).width<=width))break
+   size-=2
+  }while(size>10)
+  rows.forEach((l,i)=>ctx.fillText(l,500,y+(i-(rows.length-1)/2)*size*1.13,width))
+ }
+ const blank=card.id===-1
+ const middle=blank?625:[333,314,378,363,356,335,340,350,345,330,340,340][card.id]
+ const has=!!card.message.trim()
+ const width=card.id===7?585:card.id===2?610:card.id===4?665:765
+ lines(card.title,middle-(has?96:0),width,has?296:445,[189,150,138,155,130][card.font]*card.size/100,fonts[card.font],[400,550,400,800,700][card.font])
+ lines(card.message,middle+120,width-60,164,50,'DM Sans Variable',600)
+ ctx.restore()
+}
+function Card({card,large=false}){
+ const ref=useRef()
+ useEffect(()=>{
+  let active=true
+  const canvas=ref.current
+  canvas.dataset.ready='false'
+  Promise.all([card.id<0?null:loadArt(card.id),document.fonts.load([400,550,400,800,700][card.font]+' 40px "'+fonts[card.font]+'"'),document.fonts.load('600 40px "DM Sans Variable"')]).then(([img])=>{
+    if(active){paint(canvas,card,img);canvas.dataset.ready='true'}
+  })
+  return ()=>{active=false}
+ },[card])
+ return <canvas ref={ref} width={large?1200:480} height={large?1500:600} aria-label={card.title+' '+card.message}/>
+}
+function useLocal(key){
+ const [data,update]=useState(()=>{try{return JSON.parse(localStorage.getItem(key))||[]}catch{return []}})
+ return [data,next=>{try{localStorage.setItem(key,JSON.stringify(next));update(next);return true}catch{alert('Browser storage is unavailable. Download your card to keep it.');return false}}]
+}
+function Share({card}){
+ const [link,setLink]=useState('')
+ const [busy,setBusy]=useState(false)
+ const [notice,setNotice]=useState('')
+ const field=useRef()
+ async function create(){
+  setBusy(true)
+  setNotice('')
+  try{
+   const response=await fetch('/api/cards',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(card)})
+   if(!response.ok)throw Error()
+   const {id}=await response.json()
+   setLink(location.origin+'/#card='+id)
+  }catch{setNotice('Could not create a link. Check your connection and try again.')}
+  finally{setBusy(false)}
+ }
+ async function copy(){
+  try{await navigator.clipboard.writeText(link);setNotice('Link copied')}
+  catch{field.current.select();setNotice('Select Copy to copy the highlighted link.')}
+ }
+ return <div className="share">
+ <small>{['localhost','127.0.0.1'].includes(location.hostname)?'Local preview links work on this computer for 30 days.':'Anyone with the link can open a copy for 30 days.'}</small>
+ {link?<div className="actions"><input ref={field} aria-label="Card link" readOnly value={link} onFocus={e=>e.target.select()}/><button onClick={copy}>Copy link</button></div>:<button disabled={busy} onClick={create}>{busy?'Creating…':'Create link'}</button>}
+ <div role="status">{notice}</div></div>
+}
+function Editor({initial,close,save,remove}){
+ const [card,set]=useState(initial)
+ const dialog=useRef()
+ useEffect(()=>{dialog.current.showModal()},[])
+ const change=patch=>set({...card,...patch})
+ function download(){
+  const canvas=dialog.current.querySelector('canvas')
+  if(canvas.dataset.ready!=='true')return
+  const a=document.createElement('a')
+  a.href=canvas.toDataURL('image/png')
+  a.download='Wishly-'+card.name+'.png'
+  a.click()
+ }
+ return <dialog aria-labelledby="editor" ref={dialog} onCancel={close}>
+ <div className="bar"><h2 id="editor">Edit card</h2><button aria-label="Close editor" onClick={close}><X/></button></div>
+ <div className="workspace"><div className="preview"><Card card={card} large/></div>
+ <section className="fields">
+ <label>Greeting<textarea rows="2" maxLength={65} value={card.title} onChange={e=>change({title:e.target.value.split('\n').slice(0,3).join('\n')})}/></label>
+ <label>Personal message<textarea rows="2" placeholder="Add a wish or your name" maxLength={105} value={card.message} onChange={e=>change({message:e.target.value.split('\n').slice(0,4).join('\n')})}/></label>
+ <label>Lettering<select value={card.font} onChange={e=>change({font:+e.target.value})}>{fonts.map((f,i)=><option key={f} value={i}>{f.replace(' Variable','')}</option>)}</select></label>
+ <label>Text size<input type="range" min="55" max="135" value={card.size} onChange={e=>change({size:+e.target.value})}/></label>
+ <div className="palette"><label>Text color<input type="color" value={card.color} onChange={e=>change({color:e.target.value})}/></label>
+ {card.id<0&&<label>Paper<input type="color" value={card.paper} onChange={e=>change({paper:e.target.value})}/></label>}
+ <button onClick={()=>set(initial)}>Reset</button></div>
+ <button className="primary" onClick={download}><Download/>Download PNG</button>
+ <div className="actions"><button onClick={()=>save(card)}><Bookmark/>Save to My cards</button>{card.key&&<button aria-label="Delete saved card" onClick={()=>{if(confirm('Delete this saved card?'))remove(card.key)}}><Trash2/></button>}</div>
+ {location.protocol!=='file:'&&<Share key={JSON.stringify(card)} card={card}/>}
+ </section></div></dialog>
+}
+function App(){
+ const [page,go]=useState('Templates'), [cat,filter]=useState('All cards'),[query,search]=useState(''),[edit,open]=useState(null)
+ const [fav,star]=useLocal('wishly-favorites'),[saved,save]=useLocal('wishly-saved')
+ const [notice,setNotice]=useState('')
+ useEffect(()=>{
+  const id=location.hash.match(/^#card=([a-f0-9-]{36})$/)?.[1]
+  if(!id)return
+  setNotice('Opening shared card…')
+  fetch('/api/cards/'+id).then(response=>{
+   if(!response.ok)throw Error()
+   return response.json()
+  }).then(card=>{
+   const base=designs[card.id]||{name:'Custom',category:'Custom'}
+   open({...base,...card})
+   setNotice('')
+  }).catch(()=>setNotice('This link has expired or the card is unavailable.'))
+ },[])
+ function navigate(name){go(name);filter('All cards');search('');window.scrollTo(0,0)}
+ const list=(page==='My cards'?saved:page==='Favorites'?designs.filter(d=>fav.includes(d.id)):designs).filter(d=>(cat==='All cards'||cat===d.category)&&[d.name,d.category,d.title,d.message,d.category==='Ramadan'?'Ramzan Ramzaan':''].join(' ').toLowerCase().replaceAll('\n',' ').includes(query.trim().toLowerCase()))
+ return <><header><div className="wrap top">
+ <button className="brand" onClick={()=>navigate('Templates')}><i><Heart/></i>Wishly</button>
+ <nav>{['Templates','My cards','Favorites'].map(n=><button key={n} aria-current={page===n?'page':undefined} onClick={()=>navigate(n)}>{n}</button>)}</nav>
+ <button className="primary" onClick={()=>open({id:-1,title:'For you',message:'',color:'#641134',paper:'#ffe6eb',size:100,font:0,name:'Custom',category:'Custom'})}><Plus/>Create card</button>
+ </div></header>
+ <main className="wrap">
+ {notice&&<p role="status">{notice}</p>}
+ {page==='Templates'&&<div className="hero"><div><h1>Greeting card<br/>maker<span aria-hidden="true"/></h1><p>Choose a template, add your message, and download for free.</p></div></div>}
+ <div className="bar">{page==='Templates'?<h2>Explore templates</h2>:<h1>{page}</h1>}
+ <div className="search"><Search/><input type="search" aria-label="Search templates" placeholder={page==='My cards'?'Search my cards':'Search templates'} value={query} onChange={e=>search(e.target.value)}/></div></div>
+ <div className="filters">{Object.entries(categories).map(([name,Icon])=><button key={name} aria-pressed={cat===name} onClick={()=>filter(name)}><Icon/>{name}</button>)}</div>
+ <div className="grid">{list.map(d=><article key={d.key||d.id}><button className="card" aria-label={'Edit '+d.name+' '+d.title} onClick={()=>open(d)}><Card card={d}/></button>
+ {!d.key&&<button className="fav" aria-label={'Favorite '+d.name} aria-pressed={fav.includes(d.id)} onClick={()=>star(fav.includes(d.id)?fav.filter(i=>i!==d.id):[...fav,d.id])}><Heart/></button>}</article>)}</div>
+ {!list.length&&<div className="empty" role="status"><p>{query||cat!=='All cards'?'No matching cards. Try another search.':page==='Favorites'?'Tap the heart on a template to keep it here.':'Save a card in the editor to reopen it on this device.'}</p><button className="primary" onClick={()=>navigate('Templates')}>Browse templates</button></div>}
+ </main>
+ {edit&&<Editor initial={edit} close={()=>open(null)} save={d=>{if(save([{...d,key:d.key||Date.now()},...saved.filter(v=>v.key!==d.key)])){open(null);navigate('My cards')}}} remove={key=>{if(save(saved.filter(d=>d.key!==key)))open(null)}}/>}</>
+}
+createRoot(document.getElementById('root')).render(<App/>)
+
+
