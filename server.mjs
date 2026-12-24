@@ -3,6 +3,7 @@ import {readFileSync} from 'node:fs'
 import {randomUUID} from 'node:crypto'
 import {admin,catalog} from './cms.mjs'
 import {localCard} from './localShares.mjs'
+import {customers} from './customers.mjs'
 
 const home = readFileSync(new URL('./dist/index.html',import.meta.url))
 const {SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY}=process.env
@@ -43,6 +44,7 @@ const server=createServer(async(req,res)=>{
   res.end(JSON.stringify(value))
  }
  try {
+  if(req.url.startsWith('/api/customer/'))return await customers(req,res,json)
   if(req.url==='/api/catalog'||req.url.startsWith('/api/admin/'))return await admin(req,res,json)
   if(req.method==='GET' && ['/','/admin','/admin/'].includes(req.url.split('?')[0])){
    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'})

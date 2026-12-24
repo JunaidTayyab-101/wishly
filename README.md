@@ -14,6 +14,8 @@ Open http://127.0.0.1:4194 or the address printed at startup. For frontend devel
 
 ## Administration
 
+The footer's Account section links to the admin dashboard. Public Sign up creates a customer login only. Customer accounts use a local SQLite database in data/customers.sqlite, even with Supabase enabled. Favorites and saved cards are specific to each browser and account. Use a persistent data directory for hosting.
+
 Visit /admin with OWNER_EMAIL and ADMIN_PASSWORD. On localhost, if no password is set, the server generates a private password in data/owner.txt. The email identifies the account. Authentication uses a password, with no email delivery. Only the owner can add or revoke other administrators under Administrators. Give each admin their own generated password privately. Revocation blocks further authenticated requests.
 
 Favorites and My cards use browser storage. Create link stores card text and styling for 30 days. Anyone with the URL can view the card. Localhost links only work on the host computer. Without Supabase the app stores links in SQLite and CMS records in the private data directory. Keep this directory persistent and outside the web root. The offline HTML file supports local edits and PNG export. Sharing and administration require the Node server.

@@ -9,6 +9,7 @@ import '@fontsource/pacifico/latin-400.css'
 import '@fontsource/great-vibes/latin-400.css'
 import '@fontsource/baloo-2/latin-800.css'
 import './style.css'
+import {CustomerApp,Footer} from './Account.jsx'
 const pictures=import.meta.glob('./art/*.webp',{eager:true,import:'default'})
 const categories={'All cards':LayoutGrid,Birthday:Cake,Eid:MoonStar,Ramadan:Landmark,Love:Heart,Friendship:UsersRound,'Thank you':Flower2,Wedding:Blend}
 const library=new Map()
@@ -134,7 +135,7 @@ function Editor({initial,close,save,remove}){
  {location.protocol!=='file:'&&<Share key={JSON.stringify({...card,art:undefined})} card={card}/>}
  </section></div></dialog>
 }
-function App(){
+function App({user,controls}){
  const [site,setSite]=useState(null)
  useEffect(()=>{
   if(location.protocol==='file:')return
@@ -144,7 +145,8 @@ function App(){
  },[])
  const collection=site?.cards??gallery
  const [page,go]=useState('Templates'), [cat,filter]=useState('All cards'),[query,search]=useState(''),[edit,open]=useState(null)
- const [fav,star]=useLocal('wishly-favorites'),[saved,save]=useLocal('wishly-saved')
+ const suffix=user?'-'+user.id:''
+ const [fav,star]=useLocal('wishly-favorites'+suffix),[saved,save]=useLocal('wishly-saved'+suffix)
  const [notice,setNotice]=useState('')
  useEffect(()=>{
   const id=location.hash.match(/^#card=([a-f0-9-]{36})$/)?.[1]
@@ -169,7 +171,7 @@ function App(){
  return <><header><div className="wrap top">
  <button className="brand" onClick={()=>navigate('Templates')}><i><Heart/></i>Wishly</button>
  <nav>{['Templates','My cards','Favorites'].map(n=><button key={n} aria-current={page===n?'page':undefined} onClick={()=>navigate(n)}>{n}</button>)}</nav>
- <button className="primary" onClick={()=>open({id:-1,title:'For you',message:'',color:'#641134',paper:'#ffe6eb',size:100,font:0,name:'Custom',category:'Custom'})}><Plus/>Create card</button>
+ <div className="top-actions">{controls}<button className="primary" onClick={()=>open({id:-1,title:'For you',message:'',color:'#641134',paper:'#ffe6eb',size:100,font:0,name:'Custom',category:'Custom'})}><Plus/>Create card</button></div>
  </div></header>
  <main className="wrap">
  {notice&&<p role="status">{notice}</p>}
@@ -181,6 +183,7 @@ function App(){
  {!d.key&&<button className="fav" aria-label={'Favorite '+d.name} aria-pressed={fav.includes(d.id)} onClick={()=>star(fav.includes(d.id)?fav.filter(i=>i!==d.id):[...fav,d.id])}><Heart/></button>}</article>)}</div>
  {!list.length&&<div className="empty" role="status"><p>{query||cat!=='All cards'?'No matching cards. Try another search.':page==='Favorites'?'Tap the heart on a template to keep it here.':'Save a card in the editor to reopen it on this device.'}</p><button className="primary" onClick={()=>navigate('Templates')}>Browse templates</button></div>}
  </main>
+ <Footer controls={controls} navigate={navigate} occasions={site?.categories??Object.keys(categories).slice(1)} choose={name=>{navigate('Templates');filter(name)}}/>
  {edit&&<Editor initial={edit} close={()=>open(null)} save={d=>{if(save([{...d,key:d.key||Date.now()},...saved.filter(v=>v.key!==d.key)])){open(null);navigate('My cards')}}} remove={key=>{if(save(saved.filter(d=>d.key!==key)))open(null)}}/>}</>
 }
-createRoot(document.getElementById('root')).render(location.pathname.startsWith('/admin')?<Admin Card={Card}/>:<App/>)
+createRoot(document.getElementById('root')).render(location.pathname.startsWith('/admin')?<Admin Card={Card}/>:<CustomerApp App={App}/>)
