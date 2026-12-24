@@ -6,6 +6,8 @@ import './admin.css'
 const tabs={Templates:Images,Categories:Tags,Appearance:Brush,'Shared cards':UsersRound,Administrators:Shield}
 async function request(path,data){
  const res=await fetch('/api/admin/'+path,data?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}:{})
+ const type=res.headers.get('content-type')||''
+ if(!type.includes('application/json'))throw Error('Admin API is unavailable. Redeploy Wishly with the Vercel API function enabled.')
  const result=await res.json()
  if(!res.ok)throw Error(result.error)
  return result

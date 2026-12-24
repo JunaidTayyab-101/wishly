@@ -7,10 +7,10 @@ async function account(action,data){
  const response=await fetch('/api/customer/'+action,data?{
   method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)
  }:{})
- if(!response.headers.get('content-type')?.includes('application/json'))throw Error('Start the Wishly server to use accounts.')
+ if(!response.headers.get('content-type')?.includes('application/json'))throw Error('Wishly account service is unavailable. Please try again after the site finishes deploying.')
  const result=await response.json()
  if(!response.ok)throw Error(result.error)
- return result.user
+ return result
 }
 function Login({mode,setMode,onUser}){
  const ref=useRef()
@@ -23,8 +23,9 @@ function Login({mode,setMode,onUser}){
   event.preventDefault()
   setBusy(true)
   try{
-   const user=await account(mode,Object.fromEntries(new FormData(event.currentTarget)))
-   onUser(user)
+   const result=await account(mode,Object.fromEntries(new FormData(event.currentTarget)))
+   if(result.message){setError(result.message);return}
+   onUser(result.user)
    setMode('')
   }catch(e){setError(e.message)}finally{setBusy(false)}
  }
@@ -45,7 +46,7 @@ function Login({mode,setMode,onUser}){
 export function CustomerApp({App}){
  const [user,setUser]=useState(null)
  const [mode,setMode]=useState('')
- useEffect(()=>{if(online)account('session').then(setUser).catch(()=>{})},[])
+ useEffect(()=>{if(online)account('session').then(result=>setUser(result.user)).catch(()=>{})},[])
  const controls=online&&<div className="auth">{user?
  <button title={user.email} onClick={()=>setMode('logout')}>Sign out</button>:
  <><button onClick={()=>setMode('login')}>Sign in</button><button className="register" onClick={()=>setMode('signup')}>Sign up</button></>}</div>

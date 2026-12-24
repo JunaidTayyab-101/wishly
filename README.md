@@ -25,3 +25,15 @@ Favorites and My cards use browser storage. Create link stores card text and sty
 Run schema.sql once on an empty project. If wishly_cards already exists, apply only the CMS section. Set SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY and SUPABASE_SECRET_KEY together on the server. Local data does not migrate automatically. Supabase policies restrict expired links, but rows remain until cleaned up.
 
 For hosting, set HOST to 0.0.0.0, PORT to the hosting port, OWNER_EMAIL and a private random ADMIN_PASSWORD of 32 or more characters. Use HTTPS and request limits at the reverse proxy. Serve only the Node app. Sessions last eight hours and reset on server restart.
+
+## Vercel
+
+The root `api/[...path].js` function handles the admin, customer, catalog and shared-card endpoints. Add these Production environment variables in Vercel and redeploy:
+
+- `OWNER_EMAIL`
+- `ADMIN_PASSWORD` (a unique random password)
+- `SUPABASE_URL`
+- `SUPABASE_PUBLISHABLE_KEY`
+- `SUPABASE_SECRET_KEY` (server side only)
+
+Customer registration and sign-in use Supabase Auth. Enable email sign-up in Supabase Auth if you want email confirmation; users who need confirmation will see a prompt to check their inbox. The admin CMS and shared card links use the `wishly_cards` table, so run `schema.sql` in that project and expose the required table through the Data API. Without the Vercel values, the API returns a JSON setup error.

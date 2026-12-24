@@ -5,7 +5,7 @@ import {admin,catalog} from './cms.mjs'
 import {localCard} from './localShares.mjs'
 import {customers} from './customers.mjs'
 
-const home = readFileSync(new URL('./dist/index.html',import.meta.url))
+let home
 const {SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY}=process.env
 async function storage(id,card){
  if(!SUPABASE_URL || !SUPABASE_PUBLISHABLE_KEY)return localCard(id,card)
@@ -35,7 +35,7 @@ function validate({id,title,message,color,paper,size,font}){
  return {id,title,message,color,size,font,paper:id===-1?paper:undefined}
 }
 
-const server=createServer(async(req,res)=>{
+export async function handle(req,res){
  res.setHeader('Cache-Control','no-store')
  res.setHeader('Referrer-Policy','no-referrer')
  res.setHeader('X-Content-Type-Options','nosniff')
@@ -47,6 +47,7 @@ const server=createServer(async(req,res)=>{
   if(req.url.startsWith('/api/customer/'))return await customers(req,res,json)
   if(req.url==='/api/catalog'||req.url.startsWith('/api/admin/'))return await admin(req,res,json)
   if(req.method==='GET' && ['/','/admin','/admin/'].includes(req.url.split('?')[0])){
+   home??=readFileSync(new URL('./dist/index.html',import.meta.url))
    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'})
    return res.end(home)
   }
@@ -79,7 +80,8 @@ const server=createServer(async(req,res)=>{
   console.error(error.message)
   json(500,{error:'Unable to access cards'})
  }
-})
+}
+const server=createServer(handle)
 const port=Number(process.env.PORT||4194)
 const host=process.env.HOST||'127.0.0.1'
-server.listen(port,host,()=>console.log('Wishly running at http://'+host+':'+port))
+if(!process.env.VERCEL)server.listen(port,host,()=>console.log('Wishly running at http://'+host+':'+port))

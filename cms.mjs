@@ -5,7 +5,7 @@ import {localLinks} from './localShares.mjs'
 
 const {SUPABASE_URL,SUPABASE_SECRET_KEY,ADMIN_PASSWORD,HOST='127.0.0.1'}=process.env
 const remote=Boolean(SUPABASE_URL && SUPABASE_SECRET_KEY)
-const local=['127.0.0.1','localhost','::1'].includes(HOST)
+const local=!process.env.VERCEL&&['127.0.0.1','localhost','::1'].includes(HOST)
 const token=()=>randomBytes(32).toString('hex')
 const owner=process.env.OWNER_EMAIL?.trim().toLowerCase()
 const digest=value=>createHash('sha256').update(value).digest('hex')
@@ -31,7 +31,7 @@ async function updateAccount(email,remove){
  }
  return secret
 }
-mkdirSync('data',{recursive:true})
+if(!process.env.VERCEL)mkdirSync('data',{recursive:true})
 let password=ADMIN_PASSWORD
 if(!password && local){
  if(!existsSync('data/owner.txt'))writeFileSync('data/owner.txt',token(),{mode:0o600,flag:'wx'})
@@ -70,6 +70,8 @@ export async function admin(req,res,json){
  const now=Date.now()
  const session=sessions.get(cookie)
  const secure=local?'':'; Secure'
+ if(process.env.VERCEL&&(!remote||!process.env.SUPABASE_PUBLISHABLE_KEY))
+  return json(503,{error:'Admin service needs Supabase URL, publishable key and server secret configured in Vercel.'})
  if(req.method==='GET'&&path==='/api/catalog'){
   const site=await catalog()
   return json(200,{...site,cards:site.cards.filter(c=>!c.hidden)})
