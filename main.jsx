@@ -186,4 +186,5 @@ function App({user,controls}){
  <Footer controls={controls} navigate={navigate} occasions={site?.categories??Object.keys(categories).slice(1)} choose={name=>{navigate('Templates');filter(name)}}/>
  {edit&&<Editor initial={edit} close={()=>open(null)} save={d=>{if(save([{...d,key:d.key||Date.now()},...saved.filter(v=>v.key!==d.key)])){open(null);navigate('My cards')}}} remove={key=>{if(save(saved.filter(d=>d.key!==key)))open(null)}}/>}</>
 }
-createRoot(document.getElementById('root')).render(location.pathname.startsWith('/admin')?<Admin Card={Card}/>:<CustomerApp App={App}/>)
+const route=location.pathname.replace(/\/+$/,'')
+createRoot(document.getElementById('root')).render(/(?:^|\/)admin$/.test(route)?<Admin Card={Card}/>:<CustomerApp App={App}/>)
