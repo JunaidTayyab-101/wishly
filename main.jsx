@@ -1,6 +1,8 @@
 import React,{useState,useEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
-import {LayoutGrid,Cake,MoonStar,Landmark,Flower2,Heart,Blend,Search,Plus,X,Download,Bookmark,Trash2} from 'lucide-react'
+import {LayoutGrid,Cake,MoonStar,Landmark,Flower2,Heart,Blend,Search,Plus,X,Download,Bookmark,Trash2,UsersRound} from 'lucide-react'
+import {gallery,fonts} from './catalog.mjs'
+import Admin from './Admin.jsx'
 import '@fontsource-variable/dm-sans/index.css'
 import '@fontsource-variable/fraunces/index.css'
 import '@fontsource/pacifico/latin-400.css'
@@ -8,30 +10,16 @@ import '@fontsource/great-vibes/latin-400.css'
 import '@fontsource/baloo-2/latin-800.css'
 import './style.css'
 const pictures=import.meta.glob('./art/*.webp',{eager:true,import:'default'})
-const categories={'All cards':LayoutGrid,Birthday:Cake,Eid:MoonStar,Ramadan:Landmark,'Thank you':Flower2,Love:Heart,Wedding:Blend}
-const fonts=['Great Vibes','Fraunces Variable','Pacifico','Baloo 2','DM Sans Variable']
-const designs=[
- ['Birthday','Happy\nBirthday','#a1123d',2,'Cherry blossom cake'],
- ['Eid','Eid\nMubarak','#ffe29b',1,'Golden crescent'],
- ['Ramadan','Ramadan\nKareem','#522453',0,'Lavender lanterns'],
- ['Thank you','Thank\nYou','#70371d',0,'Wildflowers'],
- ['Birthday','Happy\nBirthday','#183f73',3,'Balloon party'],
- ['Wedding','Just\nMarried','#891637',0,'Rose garden'],
- ['Love','With love','#981330',1,'Ribbon hearts'],
- ['Ramadan','Ramadan\nMubarak','#164f46',1,'Mint lanterns'],
- ['Eid','Eid\nMubarak','#ffe198',0,'Moonlit sky'],
- ['Birthday','Happy\nBirthday!','#902622',3,'Party cat'],
- ['Wedding','Wedding\nWishes','#443b26',0,'Olive branches'],
- ['Thank you','Thank you!','#fff4b9',2,'Bright bouquet']
-].map(([category,title,color,font,name],id)=>({category,title,color,font,name,id,message:'',size:100}))
+const categories={'All cards':LayoutGrid,Birthday:Cake,Eid:MoonStar,Ramadan:Landmark,Love:Heart,Friendship:UsersRound,'Thank you':Flower2,Wedding:Blend}
 const library=new Map()
-function loadArt(id){
- if(!library.has(id)){
+function loadArt(id,art){
+ const key=art||id
+ if(!library.has(key)){
   const img=new Image()
-  img.src=pictures['./art/'+id+'.webp']
-  library.set(id,img.decode().then(()=>img))
+  img.src=art||pictures['./art/'+id+'.webp']
+  library.set(key,img.decode().then(()=>img))
  }
- return library.get(id)
+ return library.get(key)
 }
 function paint(canvas,card,img){
  const ctx=canvas.getContext('2d')
@@ -62,7 +50,7 @@ function paint(canvas,card,img){
   rows.forEach((l,i)=>ctx.fillText(l,500,y+(i-(rows.length-1)/2)*size*1.13,width))
  }
  const blank=card.id===-1
- const middle=blank?625:[333,314,378,363,356,335,340,350,345,330,340,340][card.id]
+ const middle=blank?625:([333,314,378,363,356,335,340,350,345,330,340,340][card.id]??340)
  const has=!!card.message.trim()
  const width=card.id===7?585:card.id===2?610:card.id===4?665:765
  lines(card.title,middle-(has?96:0),width,has?296:445,[189,150,138,155,130][card.font]*card.size/100,fonts[card.font],[400,550,400,800,700][card.font])
@@ -75,7 +63,7 @@ function Card({card,large=false}){
   let active=true
   const canvas=ref.current
   canvas.dataset.ready='false'
-  Promise.all([card.id<0?null:loadArt(card.id),document.fonts.load([400,550,400,800,700][card.font]+' 40px "'+fonts[card.font]+'"'),document.fonts.load('600 40px "DM Sans Variable"')]).then(([img])=>{
+  Promise.all([card.id<0?null:loadArt(card.id,card.art),document.fonts.load([400,550,400,800,700][card.font]+' 40px "'+fonts[card.font]+'"'),document.fonts.load('600 40px "DM Sans Variable"')]).then(([img])=>{
     if(active){paint(canvas,card,img);canvas.dataset.ready='true'}
   })
   return ()=>{active=false}
@@ -95,7 +83,7 @@ function Share({card}){
   setBusy(true)
   setNotice('')
   try{
-   const response=await fetch('/api/cards',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(card)})
+   const response=await fetch('/api/cards',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...card,art:undefined})})
    if(!response.ok)throw Error()
    const {id}=await response.json()
    setLink(location.origin+'/#card='+id)
@@ -113,6 +101,7 @@ function Share({card}){
 }
 function Editor({initial,close,save,remove}){
  const [card,set]=useState(initial)
+ const [deleting,confirmDelete]=useState(false)
  const dialog=useRef()
  useEffect(()=>{dialog.current.showModal()},[])
  const change=patch=>set({...card,...patch})
@@ -132,15 +121,28 @@ function Editor({initial,close,save,remove}){
  <label>Personal message<textarea rows="2" placeholder="Add a wish or your name" maxLength={105} value={card.message} onChange={e=>change({message:e.target.value.split('\n').slice(0,4).join('\n')})}/></label>
  <label>Lettering<select value={card.font} onChange={e=>change({font:+e.target.value})}>{fonts.map((f,i)=><option key={f} value={i}>{f.replace(' Variable','')}</option>)}</select></label>
  <label>Text size<input type="range" min="55" max="135" value={card.size} onChange={e=>change({size:+e.target.value})}/></label>
- <div className="palette"><label>Text color<input type="color" value={card.color} onChange={e=>change({color:e.target.value})}/></label>
+ <div className="palette"><label>Text color<input type="color" value={card.color} onInput={e=>change({color:e.target.value})} onChange={e=>change({color:e.target.value})}/></label>
  {card.id<0&&<label>Paper<input type="color" value={card.paper} onChange={e=>change({paper:e.target.value})}/></label>}
  <button onClick={()=>set(initial)}>Reset</button></div>
+ <div className="inks">
+ {Object.entries({Plum:'#471534',Rose:'#ae0d44',Ocean:'#163c74',Green:'#075344',Gold:'#ffde90',White:'#ffffff'}).map(([name,color])=><button key={name} aria-label={name+' text'} aria-pressed={card.color===color} style={{'--swatch':color}} onClick={()=>change({color})}/>)}
+ <input key={card.color} aria-label="Hex color" defaultValue={card.color} maxLength={7} onChange={e=>{if(/^#?[a-f0-9]{6}$/i.test(e.target.value))change({color:'#'+e.target.value.replace('#','')})}} onBlur={e=>{e.target.value=card.color}}/>
+ </div>
  <button className="primary" onClick={download}><Download/>Download PNG</button>
- <div className="actions"><button onClick={()=>save(card)}><Bookmark/>Save to My cards</button>{card.key&&<button aria-label="Delete saved card" onClick={()=>{if(confirm('Delete this saved card?'))remove(card.key)}}><Trash2/></button>}</div>
- {location.protocol!=='file:'&&<Share key={JSON.stringify(card)} card={card}/>}
+ {deleting?<div className="actions" role="group" aria-label="Delete this saved card?"><strong>Delete card?</strong><button autoFocus onClick={()=>confirmDelete(false)}>Cancel</button><button className="primary" onClick={()=>remove(card.key)}>Delete</button></div>:
+ <div className="actions"><button onClick={()=>save(card)}><Bookmark/>Save to My cards</button>{card.key&&<button aria-label="Delete saved card" onClick={()=>confirmDelete(true)}><Trash2/>Delete</button>}</div>}
+ {location.protocol!=='file:'&&<Share key={JSON.stringify({...card,art:undefined})} card={card}/>}
  </section></div></dialog>
 }
 function App(){
+ const [site,setSite]=useState(null)
+ useEffect(()=>{
+  if(location.protocol==='file:')return
+  fetch('/api/catalog').then(r=>r.json()).then(data=>{
+   if(data.cards){setSite(data);document.documentElement.style.setProperty('--berry',data.accent)}
+  }).catch(()=>{})
+ },[])
+ const collection=site?.cards??gallery
  const [page,go]=useState('Templates'), [cat,filter]=useState('All cards'),[query,search]=useState(''),[edit,open]=useState(null)
  const [fav,star]=useLocal('wishly-favorites'),[saved,save]=useLocal('wishly-saved')
  const [notice,setNotice]=useState('')
@@ -152,13 +154,18 @@ function App(){
    if(!response.ok)throw Error()
    return response.json()
   }).then(card=>{
-   const base=designs[card.id]||{name:'Custom',category:'Custom'}
+   const base=gallery.find(c=>c.id===card.id)||{name:'Custom',category:'Custom'}
    open({...base,...card})
    setNotice('')
   }).catch(()=>setNotice('This link has expired or the card is unavailable.'))
  },[])
  function navigate(name){go(name);filter('All cards');search('');window.scrollTo(0,0)}
- const list=(page==='My cards'?saved:page==='Favorites'?designs.filter(d=>fav.includes(d.id)):designs).filter(d=>(cat==='All cards'||cat===d.category)&&[d.name,d.category,d.title,d.message,d.category==='Ramadan'?'Ramzan Ramzaan':''].join(' ').toLowerCase().replaceAll('\n',' ').includes(query.trim().toLowerCase()))
+ const source=page==='My cards'?saved:page==='Favorites'?collection.filter(d=>fav.includes(d.id)):collection
+ const list=source.filter(d=>{
+  const aliases={Ramadan:'Ramzan Ramzaan Ramazan',Friendship:'friends best friend bestie BFF',Love:'valentine romance anniversary'}
+  const words=[d.name,d.category,d.title,d.message,aliases[d.category]].join(' ').toLowerCase().replaceAll('\n',' ')
+  return (cat==='All cards'||cat===d.category)&&words.includes(query.trim().toLowerCase())
+ })
  return <><header><div className="wrap top">
  <button className="brand" onClick={()=>navigate('Templates')}><i><Heart/></i>Wishly</button>
  <nav>{['Templates','My cards','Favorites'].map(n=><button key={n} aria-current={page===n?'page':undefined} onClick={()=>navigate(n)}>{n}</button>)}</nav>
@@ -166,16 +173,14 @@ function App(){
  </div></header>
  <main className="wrap">
  {notice&&<p role="status">{notice}</p>}
- {page==='Templates'&&<div className="hero"><div><h1>Greeting card<br/>maker<span aria-hidden="true"/></h1><p>Choose a template, add your message, and download for free.</p></div></div>}
+ {page==='Templates'&&<div className="hero"><div><h1>{site&&site.heading!=='Greeting card maker'?site.heading:<>Greeting card<br/>maker</>}<span aria-hidden="true"/></h1><p>{site?.subtitle??'Choose a template, add your message, and download for free.'}</p></div></div>}
  <div className="bar">{page==='Templates'?<h2>Explore templates</h2>:<h1>{page}</h1>}
  <div className="search"><Search/><input type="search" aria-label="Search templates" placeholder={page==='My cards'?'Search my cards':'Search templates'} value={query} onChange={e=>search(e.target.value)}/></div></div>
- <div className="filters">{Object.entries(categories).map(([name,Icon])=><button key={name} aria-pressed={cat===name} onClick={()=>filter(name)}><Icon/>{name}</button>)}</div>
+ <div className="filters">{(site?['All cards',...site.categories]:Object.keys(categories)).map(name=>{const Icon=Object.hasOwn(categories,name)?categories[name]:LayoutGrid;return <button key={name} aria-pressed={cat===name} onClick={()=>filter(name)}><Icon/>{name}</button>})}</div>
  <div className="grid">{list.map(d=><article key={d.key||d.id}><button className="card" aria-label={'Edit '+d.name+' '+d.title} onClick={()=>open(d)}><Card card={d}/></button>
  {!d.key&&<button className="fav" aria-label={'Favorite '+d.name} aria-pressed={fav.includes(d.id)} onClick={()=>star(fav.includes(d.id)?fav.filter(i=>i!==d.id):[...fav,d.id])}><Heart/></button>}</article>)}</div>
  {!list.length&&<div className="empty" role="status"><p>{query||cat!=='All cards'?'No matching cards. Try another search.':page==='Favorites'?'Tap the heart on a template to keep it here.':'Save a card in the editor to reopen it on this device.'}</p><button className="primary" onClick={()=>navigate('Templates')}>Browse templates</button></div>}
  </main>
  {edit&&<Editor initial={edit} close={()=>open(null)} save={d=>{if(save([{...d,key:d.key||Date.now()},...saved.filter(v=>v.key!==d.key)])){open(null);navigate('My cards')}}} remove={key=>{if(save(saved.filter(d=>d.key!==key)))open(null)}}/>}</>
 }
-createRoot(document.getElementById('root')).render(<App/>)
-
-
+createRoot(document.getElementById('root')).render(location.pathname.startsWith('/admin')?<Admin Card={Card}/>:<App/>)

@@ -1,4 +1,12 @@
 *{box-sizing:border-box}
+.inks{display:flex;flex-wrap:wrap;align-items:center;gap:2px}
+.inks button{width:44px}
+.inks button:before{content:'';background:var(--swatch);border-radius:50%;width:29px;height:29px;border:1px solid #0002}
+.inks button[aria-pressed=true]:before{outline:2px solid var(--ink);outline-offset:2px}
+.inks input{width:96px;padding:8px}
+.actions{flex-wrap:wrap}
+.team{overflow-wrap:anywhere}.team form{margin-top:26px}
+@media(max-width:600px){main.wrap .filters{grid-template-columns:repeat(2,minmax(0,1fr))}main.wrap .filters button:last-child{grid-column:auto}}
 .share{border-top:1px solid var(--line);padding-top:10px;text-align:center;font-size:14px}
 .share small{font-size:13px}
 .share button{margin:auto;color:var(--berry);white-space:nowrap}
