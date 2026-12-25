@@ -26,7 +26,7 @@ function parseCookie(req){
 function setCookie(res,session,seconds){
  const value=session?Buffer.from(JSON.stringify(session)).toString('base64url'):''
  const secure=process.env.VERCEL||!['localhost','127.0.0.1','::1'].includes(process.env.HOST||'127.0.0.1')?'; Secure':''
- res.setHeader('Set-Cookie',`wishly_customer=${value}; Path=/api/customer; HttpOnly; SameSite=Lax; Max-Age=${seconds}${secure}`)
+ res.setHeader('Set-Cookie',`wishly_customer=${value}; Path=/api/customer; HttpOnly; SameSite=Lax; Max-Age=${session?2592000:seconds}${secure}`)
 }
 async function auth(path,{method='GET',body,token}={}){
  const response=await fetch(project()+'/auth/v1'+path,{
