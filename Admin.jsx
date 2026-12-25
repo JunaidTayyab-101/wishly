@@ -63,7 +63,7 @@ export default function Admin({Card}){
  <aside><a href="/">Wishly</a>
  {Object.entries(tabs).map(([name,Icon])=><button key={name} className={name===page?'selected':''} onClick={()=>visit(name)}><Icon/>{name}</button>)}
  <button onClick={()=>run(async()=>{await request('logout',{});setSite(null);setShares([]);setTeam(null);ask(null)})}>Sign out</button></aside>
- <main><div className="bar"><h1>{draft?existing?'Edit template':'Add template':page}</h1>
+ <main><div className="bar"><h1>{draft?existing?'Edit template':'Add template':page}</h1>{site.visits!=null&&<p>Total visitors: {site.visits} · Total downloads: {site.downloads??0}</p>}
  {page==='Templates'&&!draft&&<button className="primary" onClick={()=>{notify('');edit({name:'',id:Date.now(),category:categories[0],title:'Best wishes',font:0,color:'#441334',message:'',size:100})}}><Plus/>Add template</button>}</div>
  <p role="status">{note}</p>
  {confirmation&&<div className="actions"><strong>{confirmation.message}</strong><button onClick={()=>ask(null)}>Cancel</button><button className="primary" onClick={()=>{ask(null);run(confirmation.action)}}>Confirm</button></div>}

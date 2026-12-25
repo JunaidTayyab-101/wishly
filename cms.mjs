@@ -72,6 +72,9 @@ export async function admin(req,res,json){
  const secure=local?'':'; Secure'
  if(process.env.VERCEL&&(!remote||!process.env.SUPABASE_PUBLISHABLE_KEY))
   return json(503,{error:'Admin service needs Supabase URL, publishable key and server secret configured in Vercel.'})
+ if(req.method==='POST'&&(path==='/api/visit'||path==='/api/download')){
+  try{const field=path==='/api/download'?'downloads':'visits';const rows=await database('wishly_stats?id=eq.1&select='+field);const value=(rows[0]?.[field]||0)+1;await database('wishly_stats?id=eq.1','PATCH',{[field]:value});return json(200,{[field]:value})}catch{return json(200,{visits:null})}
+ }
  if(req.method==='GET'&&path==='/api/catalog'){
   const site=await catalog()
   return json(200,{...site,cards:site.cards.filter(c=>!c.hidden)})
@@ -113,7 +116,7 @@ export async function admin(req,res,json){
   const secret=await updateAccount(email,body.remove)
   return json(200,{...team,secret,emails:(await accounts()).map(a=>a.email)})
  }
- if(req.method==='GET'&&path==='/api/admin/site')return json(200,await catalog())
+ if(req.method==='GET'&&path==='/api/admin/site'){let stats={};try{stats=(await database('wishly_stats?id=eq.1&select=visits,downloads'))[0]||{}}catch{}return json(200,{...await catalog(),visits:stats.visits??null,downloads:stats.downloads??null})}
  if(req.method==='POST'&&path==='/api/admin/logout'){
   sessions.delete(cookie)
   return json(200,{ok:true})

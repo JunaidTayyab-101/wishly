@@ -108,7 +108,7 @@ function Editor({initial,close,save,remove}){
  const dialog=useRef()
  useEffect(()=>{dialog.current.showModal()},[])
  const change=patch=>set({...card,...patch})
- function download(){
+ function download(){fetch('/api/download',{method:'POST'}).catch(()=>{})
   const canvas=dialog.current.querySelector('canvas')
   if(canvas.dataset.ready!=='true')return
   const a=document.createElement('a')
@@ -189,4 +189,5 @@ function App({user,controls}){
  {edit&&<Editor initial={edit} close={()=>open(null)} save={d=>{if(save([{...d,key:d.key||Date.now()},...saved.filter(v=>v.key!==d.key)])){open(null);navigate('My cards')}}} remove={key=>{if(save(saved.filter(d=>d.key!==key)))open(null)}}/>}</>
 }
 const route=location.pathname.replace(/\/+$/,'')
+try{if(!sessionStorage.getItem('wishly-visit')){sessionStorage.setItem('wishly-visit','1');fetch('/api/visit',{method:'POST'}).catch(()=>{})}}catch{}
 createRoot(document.getElementById('root')).render(/(?:^|\/)admin$/.test(route)?<Admin Card={Card}/>:<CustomerApp App={App}/>)

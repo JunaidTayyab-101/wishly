@@ -45,7 +45,7 @@ export async function handle(req,res){
  }
  try {
   if(req.url.startsWith('/api/customer/'))return await customers(req,res,json)
-  if(req.url==='/api/catalog'||req.url.startsWith('/api/admin/'))return await admin(req,res,json)
+  if(req.url==='/api/catalog'||req.url==='/api/visit'||req.url==='/api/download'||req.url.startsWith('/api/admin/'))return await admin(req,res,json)
   if(req.method==='GET' && ['/','/admin','/admin/'].includes(req.url.split('?')[0])){
    home??=readFileSync(new URL('./dist/index.html',import.meta.url))
    res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'})
