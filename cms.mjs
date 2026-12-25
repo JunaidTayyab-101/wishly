@@ -1,4 +1,4 @@
-import {randomBytes,timingSafeEqual,createHash} from 'node:crypto'
+import {randomBytes,timingSafeEqual,createHash,createHmac} from 'node:crypto'
 import {existsSync,readFileSync,writeFileSync,renameSync,mkdirSync} from 'node:fs'
 import {gallery,occasions,withOccasions} from './catalog.mjs'
 import {localLinks} from './localShares.mjs'
@@ -37,7 +37,9 @@ if(!password && local){
  if(!existsSync('data/owner.txt'))writeFileSync('data/owner.txt',token(),{mode:0o600,flag:'wx'})
  password=readFileSync('data/owner.txt','utf8').trim()
 }
-const sessions=new Map()
+const sign=value=>createHmac('sha256',String(password||'wishly')).update(value).digest('hex')
+function makeSession(email,expected){const until=Date.now()+2592000000;const body=Buffer.from(JSON.stringify({email,until,digest:expected})).toString('base64url');return body+'.'+sign(body)}
+function readSession(cookie){try{const [body,sig]=String(cookie||'').split('.');if(!body||sign(body)!==sig)return null;const data=JSON.parse(Buffer.from(body,'base64url').toString());return data.until>Date.now()?data:null}catch{return null}}
 const failures=new Map()
 const sessionCookie='wishly_owner'
 const file='data/catalog.json'
@@ -68,7 +70,7 @@ export async function admin(req,res,json){
  const path=req.url
  const cookie=req.headers.cookie?.split('; ').find(x=>x.startsWith(sessionCookie+'='))?.split('=')[1]
  const now=Date.now()
- const session=sessions.get(cookie)
+ const session=readSession(cookie)
  const secure=local?'':'; Secure'
  if(process.env.VERCEL&&(!remote||!process.env.SUPABASE_PUBLISHABLE_KEY))
   return json(503,{error:'Admin service needs Supabase URL, publishable key and server secret configured in Vercel.'})
@@ -95,10 +97,7 @@ export async function admin(req,res,json){
    return json(401,{error:'Incorrect email or password.'})
   }
   failures.delete(ip)
-  for(const [key,item] of sessions)if(item.until<=now)sessions.delete(key)
-  const key=token()
-  sessions.set(key,{email,until:now+28800000,digest:expected})
-  res.setHeader('Set-Cookie',sessionCookie+'='+key+'; Path=/api/admin; HttpOnly; SameSite=Strict; Max-Age=28800'+secure)
+  res.setHeader('Set-Cookie',sessionCookie+'='+makeSession(email,expected)+'; Path=/api/admin; HttpOnly; SameSite=Strict; Max-Age=2592000'+secure)
   return json(200,{ok:true})
  }
  if(!session||session.until<=now)return json(401,{error:'Sign in to continue.'})
@@ -118,7 +117,7 @@ export async function admin(req,res,json){
  }
  if(req.method==='GET'&&path==='/api/admin/site'){let stats={};try{stats=(await database('wishly_stats?id=eq.1&select=visits,downloads'))[0]||{}}catch{}return json(200,{...await catalog(),visits:stats.visits??null,downloads:stats.downloads??null})}
  if(req.method==='POST'&&path==='/api/admin/logout'){
-  sessions.delete(cookie)
+  res.setHeader('Set-Cookie',sessionCookie+'=; Path=/api/admin; HttpOnly; SameSite=Strict; Max-Age=0'+secure)
   return json(200,{ok:true})
  }
  if(path==='/api/admin/shares' && (!SUPABASE_URL||!process.env.SUPABASE_PUBLISHABLE_KEY)){
