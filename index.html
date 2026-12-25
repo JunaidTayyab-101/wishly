@@ -1,1 +1,15 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wishly — Greeting card maker</title></head><body style="margin:0"><div id="root"></div><script type="module" src="/main.jsx"></script></body></html>
+<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wishly — Greeting card maker</title>
+<script>
+  if (location.protocol === 'https:' && !/(^|\/)admin\/*$/i.test(location.pathname)) {
+    window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
+    window.va('beforeSend', function (event) {
+      const url = new URL(event.url, location.origin);
+      event.url = url.origin + url.pathname;
+      return event;
+    });
+    const analytics = document.createElement('script');
+    analytics.src = '/_vercel/insights/script.js';
+    document.head.appendChild(analytics);
+  }
+</script>
+</head><body style="margin:0"><div id="root"></div><script type="module" src="/main.jsx"></script></body></html>
