@@ -60,6 +60,7 @@ export function Footer({navigate,controls,occasions,choose}){
  <div><button className="brand" onClick={()=>navigate('Templates')}><i><Heart/></i>Wishly</button><p>© {new Date().getFullYear()} Wishly</p></div>
  <section><h3>Explore</h3>{['Templates','My cards','Favorites'].map(n=><button key={n} onClick={()=>navigate(n)}>{n}</button>)}</section>
  <section><h3>Occasions</h3><div className="foot-links">{occasions.map(n=><button key={n} onClick={()=>choose(n)}>{n}</button>)}</div></section>
+ <section><h3>Company</h3><a href="/about.html">About</a><a href="/privacy.html">Privacy Policy</a><a href="/contact.html">Contact</a></section>
  <section><h3>Account</h3>{controls}<a href={online?'admin/':'http://127.0.0.1:4192/admin'}><ShieldCheck/>Admin dashboard</a></section>
  </div></footer>
 }
