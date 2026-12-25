@@ -1,6 +1,6 @@
 import React,{useState,useEffect,useRef} from 'react'
 import {createRoot} from 'react-dom/client'
-import {LayoutGrid,Cake,MoonStar,Landmark,Flower2,Heart,Blend,Search,Plus,X,Download,Bookmark,Trash2,UsersRound} from 'lucide-react'
+import {LayoutGrid,Cake,MoonStar,Landmark,Flower2,Heart,Blend,Search,Plus,X,Download,Bookmark,Trash2,PartyPopper,BookOpen,CalendarHeart,UsersRound} from 'lucide-react'
 import {gallery,fonts} from './catalog.mjs'
 import Admin from './Admin.jsx'
 import '@fontsource-variable/dm-sans/index.css'
@@ -11,9 +11,10 @@ import '@fontsource/baloo-2/latin-800.css'
 import './style.css'
 import {CustomerApp,Footer} from './Account.jsx'
 const pictures=import.meta.glob('./art/*.webp',{eager:true,import:'default'})
-const categories={'All cards':LayoutGrid,Birthday:Cake,Eid:MoonStar,Ramadan:Landmark,Love:Heart,Friendship:UsersRound,'Thank you':Flower2,Wedding:Blend}
+const categories={'All cards':LayoutGrid,Birthday:Cake,Eid:MoonStar,Ramadan:Landmark,Love:Heart,Friendship:UsersRound,'Thank you':Flower2,Wedding:Blend,'New Year':PartyPopper,"Valentine's Day":Heart,"Teachers' Day":BookOpen,"Parents' Day":UsersRound,Boyfriend:CalendarHeart}
 const library=new Map()
 function loadArt(id,art){
+ if(id>=38&&id<=45)id=34+(id-34)%4
  const key=art||id
  if(!library.has(key)){
   const img=new Image()
@@ -51,11 +52,12 @@ function paint(canvas,card,img){
   rows.forEach((l,i)=>ctx.fillText(l,500,y+(i-(rows.length-1)/2)*size*1.13,width))
  }
  const blank=card.id===-1
- const middle=blank?625:([333,314,378,363,356,335,340,350,345,330,340,340][card.id]??340)
+ const seasonal=card.id>=30&&card.id<=45&&!card.art
+ const middle=seasonal?235:blank?625:([333,314,378,363,356,335,340,350,345,330,340,340][card.id]??340)
  const has=!!card.message.trim()
- const width=card.id===7?585:card.id===2?610:card.id===4?665:765
- lines(card.title,middle-(has?96:0),width,has?296:445,[189,150,138,155,130][card.font]*card.size/100,fonts[card.font],[400,550,400,800,700][card.font])
- lines(card.message,middle+120,width-60,164,50,'DM Sans Variable',600)
+ const width=card.id===33?610:card.id===7?585:card.id===2?610:card.id===4?665:765
+ lines(card.title,middle-(has?(seasonal?65:96):0),width,seasonal?(has?240:345):has?296:445,[189,150,138,155,130][card.font]*card.size/100,fonts[card.font],[400,550,400,800,700][card.font])
+ lines(card.message,middle+(seasonal?125:120),width-60,seasonal?106:164,50,'DM Sans Variable',600)
  ctx.restore()
 }
 function Card({card,large=false}){
@@ -164,7 +166,7 @@ function App({user,controls}){
  function navigate(name){go(name);filter('All cards');search('');window.scrollTo(0,0)}
  const source=page==='My cards'?saved:page==='Favorites'?collection.filter(d=>fav.includes(d.id)):collection
  const list=source.filter(d=>{
-  const aliases={Ramadan:'Ramzan Ramzaan Ramazan',Friendship:'friends best friend bestie BFF',Love:'valentine romance anniversary'}
+  const aliases={Boyfriend:'anniversary months monthsary boyfriend bf', "Teachers' Day":'teacher day teachers day', "Parents' Day":'parent day parents day', "Valentine's Day":'valentine day valentines day',Ramadan:'Ramzan Ramzaan Ramazan',Friendship:'friends best friend bestie BFF',Love:'valentine romance anniversary'}
   const words=[d.name,d.category,d.title,d.message,aliases[d.category]].join(' ').toLowerCase().replaceAll('\n',' ')
   return (cat==='All cards'||cat===d.category)&&words.includes(query.trim().toLowerCase())
  })

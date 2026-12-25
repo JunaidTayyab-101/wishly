@@ -1,6 +1,6 @@
 import {randomBytes,timingSafeEqual,createHash} from 'node:crypto'
 import {existsSync,readFileSync,writeFileSync,renameSync,mkdirSync} from 'node:fs'
-import {gallery} from './catalog.mjs'
+import {gallery,occasions,withOccasions} from './catalog.mjs'
 import {localLinks} from './localShares.mjs'
 
 const {SUPABASE_URL,SUPABASE_SECRET_KEY,ADMIN_PASSWORD,HOST='127.0.0.1'}=process.env
@@ -41,7 +41,7 @@ const sessions=new Map()
 const failures=new Map()
 const sessionCookie='wishly_owner'
 const file='data/catalog.json'
-const defaults={heading:'Greeting card maker',subtitle:'Choose a template, add your message, and download for free.',accent:'#bf154d',categories:['Birthday','Eid','Ramadan','Love','Friendship','Thank you','Wedding'],cards:gallery,revision:0}
+const defaults={heading:'Greeting card maker',subtitle:'Choose a template, add your message, and download for free.',accent:'#bf154d',categories:['Birthday','Eid','Ramadan','Love','Friendship','Thank you','Wedding',...occasions],occasionPack:1,cards:gallery,revision:0}
 export async function database(path,method='GET',body){
  const result=await fetch(new URL('/rest/v1/'+path,SUPABASE_URL),{
   method,headers:{apikey:SUPABASE_SECRET_KEY,'Content-Type':'application/json',Prefer:'return=representation'},
@@ -51,8 +51,8 @@ export async function database(path,method='GET',body){
  return result.json()
 }
 export async function catalog(){
- if(remote)return (await database('wishly_cms?id=eq.1&select=content'))[0]?.content??defaults
- return existsSync(file)?JSON.parse(readFileSync(file,'utf8')):defaults
+ if(remote)return withOccasions((await database('wishly_cms?id=eq.1&select=content'))[0]?.content)??defaults
+ return existsSync(file)?withOccasions(JSON.parse(readFileSync(file,'utf8'))):defaults
 }
 const text=(value,max)=>typeof value==='string' && value.trim().length>0 && value.length<=max
 const color=value=>typeof value==='string' && /^#[0-9a-f]{6}$/i.test(value)
